@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b1f3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="말씀 암송">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>매일 말씀 암송</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 조용하고 따뜻한, 매일 펼치는 작은 기도 수첩
+   IDEA: 주머니에 넣고 다니는 암송 카드 — 앞면은 말씀, 연습할수록 글자가 가려진다
+   PICTURE: 화면 위쪽을 채우는 큰 자두빛 암송 카드 자체
+   COLOUR and TYPE: 흰 바탕, 깊은 자두색 카드, 연분홍 포인트 / 말씀은 Gowun Batang, UI는 Noto Sans KR
+   LAYOUT: 카드 → 연습 방식 → 기록 → 내 구절 목록, 한 줄로 쌓이는 조용한 세로 흐름 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#140c11);--ink:light-dark(#1c1418,#f4ecef);--mut:light-dark(#6d5f66,#b7a6ae);
+--card:light-dark(#5b1f3d,#3b1428);--card2:light-dark(#6e2a4c,#4d1c35);--on:#fbf3f6;--pink:#f5c2d2;
+--line:light-dark(#eadfe4,#33232b);--soft:light-dark(#faf4f6,#1e1218);--ok:light-dark(#1f7a4d,#6fd3a0);--no:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:calc(clamp(20px,4vw,44px) + env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font:800 clamp(26px,5vw,34px)/1.1 "Noto Sans KR",sans-serif;margin:0;text-wrap:balance}
+.date{color:var(--mut);font-size:15px}
+.streak{display:flex;gap:8px;align-items:baseline;font-weight:600}
+.streak b{font-size:28px;color:var(--card);line-height:1}
+:root[data-theme=dark] .streak b{color:var(--pink)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .streak b{color:var(--pink)}}
+.card{position:relative;background:linear-gradient(155deg,var(--card2),var(--card));color:var(--on);border-radius:22px;padding:clamp(22px,5vw,40px);box-shadow:0 18px 40px -18px #5b1f3d88,inset 0 1px 0 #ffffff22;overflow:hidden}
+.card::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(#ffffff1c,transparent 70%);pointer-events:none}
+.tagline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--pink);margin-bottom:14px}
+.ref{font:700 clamp(20px,4vw,24px)/1.2 "Gowun Batang",serif;margin:0 0 14px;color:#fff}
+.text{font:400 clamp(20px,4.2vw,26px)/1.85 "Gowun Batang",serif;word-break:keep-all;min-height:6em}
+.w{display:inline;transition:opacity .25s}
+.blank{display:inline-block;border-bottom:2px solid var(--pink);color:transparent;cursor:pointer;border-radius:2px;line-height:1.3}
+.blank:hover,.blank:focus-visible{background:#ffffff14;outline:none}
+.hint{color:var(--pink)}
+.cardnav{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
+button{font:600 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.card button{background:#ffffff14;border-color:#ffffff30;color:var(--on)}
+.card button:hover{background:#ffffff24}
+.card button.main{background:var(--pink);color:#3b1428;border-color:var(--pink)}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:18px 0 0;background:var(--soft);padding:6px;border-radius:14px}
+.modes button{border:0;background:transparent}
+.modes button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 4px #0002;color:var(--card)}
+:root[data-theme=dark] .modes button[aria-pressed=true]{color:var(--pink)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .modes button[aria-pressed=true]{color:var(--pink)}}
+.panel{margin-top:14px}
+.lvl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:15px}
+.lvl button[aria-pressed=true]{border-color:var(--card);background:var(--soft)}
+textarea,input{width:100%;font:17px/1.6 "Gowun Batang",serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input{font-family:"Noto Sans KR",sans-serif;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.primary{background:var(--card);color:#fff;border-color:var(--card)}
+.result{margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--soft);font:17px/1.8 "Gowun Batang",serif}
+.result .score{font:800 22px "Noto Sans KR",sans-serif;display:block;margin-bottom:4px}
+.good{color:var(--ok)}.bad{color:var(--no);text-decoration:underline wavy}
+.rate{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.rate span{color:var(--mut);font-size:15px;margin-right:4px}
+h2{font:800 20px/1.2 "Noto Sans KR",sans-serif;margin:38px 0 12px}
+.cal{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px}
+.cal i{aspect-ratio:1;border-radius:6px;background:var(--soft);border:1px solid var(--line);font:600 11px/1 "Noto Sans KR";display:grid;place-items:center;font-style:normal;color:var(--mut)}
+.cal i.on{background:var(--card);border-color:var(--card);color:#fff}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:14px;color:var(--mut);font-size:15px}
+.stats b{display:block;font-size:24px;color:var(--ink)}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 2px;border-bottom:1px solid var(--line);align-items:center}
+.list .r{font-weight:600;cursor:pointer}
+.list .r:hover{text-decoration:underline}
+.list .p{grid-column:1;color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .s{grid-row:1/3;grid-column:2;display:flex;gap:6px;align-items:center}
+.dots{display:flex;gap:3px}.dots u{width:8px;height:8px;border-radius:50%;background:var(--line);text-decoration:none}.dots u.f{background:var(--card)}
+:root[data-theme=dark] .dots u.f{background:var(--pink)}
+.x{min-height:36px;padding:0 10px;font-size:13px}
+details{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:4px 16px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.note{color:var(--mut);font-size:13px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;opacity:0;transition:.3s;pointer-events:none;font-weight:600;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:600px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}.cal{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>매일 말씀 암송</h1><div class="date" id="today"></div></div>
+    <div class="streak"><b id="streak">0</b>일 연속</div>
+  </header>
+
+  <section class="card" aria-live="polite">
+    <div class="tagline"><span id="kind">오늘의 말씀</span><span id="stage"></span></div>
+    <h2 class="ref" id="ref" style="margin-top:0"></h2>
+    <div class="text" id="text"></div>
+    <div class="cardnav">
+      <button class="main" id="check">오늘 말씀 확인 ✓</button>
+      <button id="listen" hidden>듣기</button>
+      <button id="prev" aria-label="이전 구절">←</button>
+      <button id="next" aria-label="다음 구절">→</button>
+    </div>
+  </section>
+
+  <div class="modes" role="group" aria-label="연습 방식">
+    <button data-m="read" aria-pressed="true">읽기</button>
+    <button data-m="first" aria-pressed="false">첫 글자</button>
+    <button data-m="blank" aria-pressed="false">빈칸</button>
+    <button data-m="write" aria-pressed="false">쓰기</button>
+  </div>
+  <div class="panel" id="panel"></div>
+
+  <div class="rate" id="rate">
+    <span>이 구절, 얼마나 외웠나요?</span>
+    <button id="again">아직이에요</button>
+    <button id="got" class="primary">외웠어요</button>
+  </div>
+
+  <h2>최근 2주</h2>
+  <div class="cal" id="cal"></div>
+  <div class="stats">
+    <div><b id="sDue">0</b>오늘 복습</div>
+    <div><b id="sLearn">0</b>외우는 중</div>
+    <div><b id="sDone">0</b>암송 완료</div>
+    <div><b id="sTotal">0</b>전체 구절</div>
+  </div>
+
+  <h2>구절 목록</h2>
+  <ul class="list" id="list"></ul>
+  <details id="addBox">
+    <summary>내 구절 추가하기</summary>
+    <form id="addForm">
+      <input id="aRef" placeholder="장절 (예: 시편 1:1)" required>
+      <div style="height:8px"></div>
+      <textarea id="aText" rows="3" placeholder="본문을 입력하세요" required></textarea>
+      <div class="row"><button class="primary" type="submit">추가</button></div>
+    </form>
+  </details>
+  <p class="note">기본 구절은 개역한글판입니다. 다니는 교회에서 쓰는 번역(개역개정 등)으로 외우려면 ‘내 구절 추가하기’로 직접 넣어 주세요. <span id="saveNote">기록은 이 휴대폰에 저장됩니다.</span></p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const BASE=[
+["요한복음 3:16","하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라"],
+["시편 23:1","여호와는 나의 목자시니 내가 부족함이 없으리로다"],
+["빌립보서 4:13","내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라"],
+["잠언 3:5-6","너는 마음을 다하여 여호와를 의뢰하고 네 명철을 의지하지 말라 너는 범사에 그를 인정하라 그리하면 네 길을 지도하시리라"],
+["마태복음 11:28","수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라"],
+["로마서 8:28","우리가 알거니와 하나님을 사랑하는 자 곧 그 뜻대로 부르심을 입은 자들에게는 모든 것이 합력하여 선을 이루느니라"],
+["시편 119:105","주의 말씀은 내 발에 등이요 내 길에 빛이니이다"],
+["이사야 41:10","두려워 말라 내가 너와 함께 함이니라 놀라지 말라 나는 네 하나님이 됨이니라 내가 너를 굳세게 하리라 참으로 너를 도와 주리라 참으로 나의 의로운 오른손으로 너를 붙들리라"],
+["데살로니가전서 5:16-18","항상 기뻐하라 쉬지 말고 기도하라 범사에 감사하라 이는 그리스도 예수 안에서 너희를 향하신 하나님의 뜻이니라"],
+["요한복음 14:6","예수께서 가라사대 내가 곧 길이요 진리요 생명이니 나로 말미암지 않고는 아버지께로 올 자가 없느니라"],
+["마태복음 6:33","너희는 먼저 그의 나라와 그의 의를 구하라 그리하면 이 모든 것을 너희에게 더하시리라"],
+["여호수아 1:9","내가 네게 명한 것이 아니냐 마음을 강하게 하고 담대히 하라 두려워 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라 하시니라"],
+["고린도후서 5:17","그런즉 누구든지 그리스도 안에 있으면 새로운 피조물이라 이전 것은 지나갔으니 보라 새 것이 되었도다"],
+["예레미야 33:3","너는 내게 부르짖으라 내가 네게 응답하겠고 네가 알지 못하는 크고 비밀한 일을 네게 보이리라"],
+["히브리서 11:1","믿음은 바라는 것들의 실상이요 보지 못하는 것들의 증거니"],
+["이사야 40:31","오직 여호와를 앙망하는 자는 새 힘을 얻으리니 독수리의 날개치며 올라감 같을 것이요 달음박질하여도 곤비치 아니하겠고 걸어가도 피곤치 아니하리로다"],
+["요한일서 1:9","만일 우리가 우리 죄를 자백하면 저는 미쁘시고 의로우사 우리 죄를 사하시며 모든 불의에서 우리를 깨끗케 하실 것이요"],
+["갈라디아서 2:20","내가 그리스도와 함께 십자가에 못 박혔나니 그런즉 이제는 내가 사는 것이 아니요 오직 내 안에 그리스도께서 사신 것이라 이제 내가 육체 가운데 사는 것은 나를 사랑하사 나를 위하여 자기 몸을 버리신 하나님의 아들을 믿는 믿음 안에서 사는 것이라"]
+].map(([ref,text],i)=>({id:"b"+i,ref,text}));
+
+const GAPS=[1,2,4,7,14,30]; // 단계별 복습 간격(일)
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const now=new Date(),TODAY=dstr(now);
+const addDays=(s,n)=>{const [y,m,d]=s.split("-").map(Number);return dstr(new Date(y,m-1,d+n))};
+const dayNum=s=>{const [y,m,d]=s.split("-").map(Number);return Math.round(new Date(y,m-1,d)/864e5)};
+
+let S={checks:{},prog:{},custom:[]};
+let verses=[],cur=0,mode="read",blankLvl=1,revealed=new Set(),saveFn=null,ttsApi=null;
+
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),2200)};
+const words=v=>v.text.split(/\s+/).filter(Boolean);
+const prog=v=>S.prog[v.id]||{lv:0,due:null};
+const isDone=v=>prog(v).lv>=GAPS.length;
+const isDue=v=>{const p=S.prog[v.id];return p&&p.due&&p.due<=TODAY&&!isDone(v)};
+
+function rebuild(){verses=BASE.concat(S.custom)}
+function todayIndex(){
+  // 아직 외우지 않은 구절을 날짜에 따라 하루 하나씩 순서대로
+  if(S.daily&&S.daily.date===TODAY){const i=verses.findIndex(v=>v.id===S.daily.id);if(i>=0)return i}
+  const pool=verses.filter(v=>!isDone(v)&&!S.prog[v.id]);
+  const pick=pool.length?pool[dayNum(TODAY)%pool.length]:verses[dayNum(TODAY)%verses.length];
+  S.daily={date:TODAY,id:pick.id};
+  return verses.indexOf(pick);
+}
+
+function hash(s){let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h}
+function hiddenSet(v){
+  const ws=words(v),ratio=[.3,.6,1][blankLvl];
+  const order=ws.map((w,i)=>[hash(v.id+i+w)%1000,i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  return new Set(order.slice(0,Math.ceil(ws.length*ratio)));
+}
+
+function renderCard(){
+  const v=verses[cur],p=prog(v),ti=todayIndex();
+  $("#kind").textContent=cur===ti?"오늘의 말씀":isDue(v)?"복습할 말씀":"말씀";
+  $("#stage").textContent=isDone(v)?"암송 완료":p.lv?`${p.lv}단계 · 다음 복습 ${p.due===TODAY?"오늘":p.due===addDays(TODAY,1)?"내일":p.due.slice(5).replace("-","/")}`:"새 구절";
+  $("#ref").textContent=v.ref;
+  const ws=words(v);let html;
+  if(mode==="first")html=ws.map(w=>`<span class="w">${esc(w[0])}<span class="hint">${"·".repeat(Math.max(0,w.length-1))}</span></span>`).join(" ");
+  else if(mode==="blank"){const h=hiddenSet(v);html=ws.map((w,i)=>h.has(i)&&!revealed.has(i)?`<span class="blank" tabindex="0" role="button" aria-label="가려진 낱말, 눌러서 보기" data-i="${i}">${esc(w)}</span>`:`<span class="w">${esc(w)}</span>`).join(" ")}
+  else if(mode==="write")html=`<span class="hint">본문을 가렸어요. 아래에 기억나는 대로 써 보세요.</span>`;
+  else html=esc(v.text);
+  $("#text").innerHTML=html;
+  const checked=!!S.checks[TODAY];
+  $("#check").textContent=checked?"오늘 확인 완료 ✓":"오늘 말씀 확인";
+  $("#check").classList.toggle("main",!checked);
+}
+
+function renderPanel(){
+  const P=$("#panel");
+  if(mode==="blank")P.innerHTML=`<div class="lvl">가리는 정도 ${["조금","절반","전부"].map((t,i)=>`<button data-b="${i}" aria-pressed="${i===blankLvl}">${t}</button>`).join("")}<span>가려진 곳을 누르면 보여요</span></div>`;
+  else if(mode==="write")P.innerHTML=`<textarea id="typed" rows="4" placeholder="여기에 암송한 본문을 써 보세요"></textarea><div class="row"><button class="primary" id="grade">채점하기</button><button id="peek">본문 보기</button></div><div id="res"></div>`;
+  else if(mode==="first")P.innerHTML=`<div class="lvl">각 낱말의 첫 글자만 보입니다. 소리 내어 이어 말해 보세요.</div>`;
+  else P.innerHTML=`<div class="lvl">천천히 세 번 소리 내어 읽은 뒤, 첫 글자 → 빈칸 → 쓰기 순서로 연습해 보세요.</div>`;
+}
+
+function norm(w){return w.replace(/[^\p{L}\p{N}]/gu,"")}
+function grade(){
+  const v=verses[cur],ws=words(v),typed=$("#typed").value.split(/\s+/).map(norm).filter(Boolean);
+  let j=0;const ok=ws.map(w=>{const n=norm(w);for(let k=j;k<Math.min(typed.length,j+3);k++){if(typed[k]===n){j=k+1;return true}}return false});
+  const score=Math.round(ok.filter(Boolean).length/ws.length*100);
+  $("#res").innerHTML=`<div class="result"><span class="score ${score>=90?"good":""}">${score}점 ${score>=90?"— 잘 외우셨어요!":score>=60?"— 거의 다 왔어요":"— 조금 더 연습해요"}</span>${ws.map((w,i)=>`<span class="${ok[i]?"good":"bad"}">${esc(w)}</span>`).join(" ")}</div>`;
+  if(score>=90)rateVerse(true,true);
+}
+
+function rateVerse(good,silent){
+  const v=verses[cur],p={...prog(v)};
+  p.lv=good?Math.min(GAPS.length,p.lv+1):Math.max(0,p.lv-1);
+  p.due=p.lv>=GAPS.length?null:addDays(TODAY,good?GAPS[p.lv-1]||1:1);
+  S.prog[v.id]=p;S.checks[TODAY]=true;save();
+  if(!silent)toast(good?(p.lv>=GAPS.length?"암송 완료! 🎉":`좋아요, ${GAPS[p.lv-1]}일 뒤에 다시 만나요`):"내일 다시 연습해요");
+  render();
+}
+
+function streak(){let n=0,d=TODAY;if(!S.checks[d])d=addDays(d,-1);while(S.checks[d]){n++;d=addDays(d,-1)}return n}
+
+function renderSide(){
+  $("#streak").textContent=streak();
+  let cal="";for(let i=13;i>=0;i--){const d=addDays(TODAY,-i);cal+=`<i class="${S.checks[d]?"on":""}" title="${d}">${Number(d.slice(8))}</i>`}
+  $("#cal").innerHTML=cal;
+  $("#sDue").textContent=verses.filter(isDue).length;
+  $("#sLearn").textContent=verses.filter(v=>S.prog[v.id]&&!isDone(v)).length;
+  $("#sDone").textContent=verses.filter(isDone).length;
+  $("#sTotal").textContent=verses.length;
+  const ti=todayIndex();
+  const order=verses.map((v,i)=>i).sort((a,b)=>(b===ti)-(a===ti)||isDue(verses[b])-isDue(verses[a]));
+  $("#list").innerHTML=order.map(i=>{const v=verses[i],p=prog(v);
+    const tag=i===ti?" · 오늘":isDue(v)?" · 복습":"";
+    return `<li><span class="r" data-go="${i}" tabindex="0" role="button">${esc(v.ref)}${tag}</span><span class="p">${esc(v.text)}</span><span class="s"><span class="dots" aria-label="${p.lv}단계">${GAPS.map((g,k)=>`<u class="${k<p.lv?"f":""}"></u>`).join("")}</span>${v.id[0]==="c"?`<button class="x" data-del="${esc(v.id)}">삭제</button>`:""}</span></li>`}).join("");
+}
+
+function render(){renderCard();renderSide()}
+function setMode(m){mode=m;revealed=new Set();document.querySelectorAll(".modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));renderPanel();renderCard()}
+function go(i){cur=(i+verses.length)%verses.length;revealed=new Set();renderPanel();renderCard();}
+
+/* 저장: 로그인되어 있으면 계정(db), 아니면 이 브라우저 */
+function save(){
+  try{localStorage.setItem("verseApp",JSON.stringify(S))}catch(e){}
+  if(saveFn)saveFn(S).catch(()=>toast("저장하지 못했어요. 잠시 후 다시 시도해 주세요"));
+}
+try{const l=JSON.parse(localStorage.getItem("verseApp")||"null");if(l)S={checks:{},prog:{},custom:[],...l}}catch(e){}
+rebuild();cur=todayIndex();
+$("#today").textContent=now.toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+renderPanel();render();
+
+document.querySelector(".modes").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)});
+$("#panel").addEventListener("click",e=>{
+  const b=e.target.closest("[data-b]");if(b){blankLvl=+b.dataset.b;revealed=new Set();renderPanel();renderCard()}
+  if(e.target.id==="grade")grade();
+  if(e.target.id==="peek"){$("#text").textContent=verses[cur].text;setTimeout(()=>{if(mode==="write")renderCard()},4000)}
+});
+const reveal=e=>{const b=e.target.closest(".blank");if(b){revealed.add(+b.dataset.i);renderCard()}};
+$("#text").addEventListener("click",reveal);
+$("#text").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();reveal(e)}});
+$("#check").addEventListener("click",()=>{if(S.checks[TODAY])return toast("오늘 이미 확인했어요");S.checks[TODAY]=true;save();render();toast(`${streak()}일째 말씀과 함께하고 있어요`)});
+$("#prev").addEventListener("click",()=>go(cur-1));
+$("#next").addEventListener("click",()=>go(cur+1));
+$("#got").addEventListener("click",()=>rateVerse(true));
+$("#again").addEventListener("click",()=>rateVerse(false));
+document.addEventListener("keydown",e=>{if(e.target.matches("input,textarea"))return;if(e.key==="ArrowLeft")go(cur-1);if(e.key==="ArrowRight")go(cur+1)});
+$("#list").addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]");if(g){go(+g.dataset.go);window.scrollTo({top:0,behavior:"smooth"})}
+  const d=e.target.closest("[data-del]");if(d){const id=d.dataset.del;S.custom=S.custom.filter(v=>v.id!==id);delete S.prog[id];rebuild();if(cur>=verses.length)cur=0;save();renderPanel();render();toast("구절을 삭제했어요")}
+});
+$("#list").addEventListener("keydown",e=>{const g=e.target.closest("[data-go]");if(g&&e.key==="Enter")go(+g.dataset.go)});
+$("#addForm").addEventListener("submit",e=>{
+  e.preventDefault();const ref=$("#aRef").value.trim(),text=$("#aText").value.trim().replace(/\s+/g," ");if(!ref||!text)return;
+  S.custom.push({id:"c"+Date.now().toString(36),ref,text});rebuild();save();go(verses.length-1);renderSide();
+  $("#aRef").value="";$("#aText").value="";$("#addBox").open=false;window.scrollTo({top:0,behavior:"smooth"});toast("내 구절을 추가했어요");
+});
+$("#listen").addEventListener("click",async()=>{
+  const v=verses[cur];
+  if(!ttsApi&&"speechSynthesis" in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(`${v.ref}. ${v.text}`);u.lang="ko-KR";u.rate=.9;speechSynthesis.speak(u);return}
+  if(!ttsApi)return;
+  try{await ttsApi.speak(`${v.ref}. ${v.text}`,{rate:.9})}catch(err){if(err&&err.code==="not_granted")$("#listen").hidden=true}
+});
+
+if("speechSynthesis" in window)$("#listen").hidden=false;
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+(async()=>{
+  if(!window.claude||!claude.use)return;
+  claude.use("tts").then(t=>{if(t){ttsApi=t;$("#listen").hidden=false}}).catch(()=>{});
+  try{
+    const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    const ref=db.collection("data/users/"+id).doc("verse-state");
+    const snap=await Promise.race([ref.get(),new Promise((_,r)=>setTimeout(()=>r("timeout"),10000))]);
+    const remote=snap&&(snap.exists===undefined?snap.data&&snap.data():snap.exists?snap.data():null);
+    if(remote&&remote.checks){
+      S={checks:{...S.checks,...remote.checks},prog:{...S.prog,...remote.prog},custom:[...(remote.custom||[]),...S.custom.filter(c=>!(remote.custom||[]).some(r=>r.id===c.id))],daily:remote.daily&&remote.daily.date===TODAY?remote.daily:S.daily};
+      rebuild();cur=todayIndex();renderPanel();render();
+    }
+    saveFn=s=>ref.set(JSON.parse(JSON.stringify(s)));
+    $("#saveNote").textContent="기록은 내 계정에 저장되어 다른 기기에서도 이어집니다.";
+    if(!remote)save();
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
